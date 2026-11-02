@@ -429,3 +429,5 @@ vmp3chunk() {
   # ignore video stream, use libmp3lame codec, downmix to mono, set bitrate to 32k, split into segments of N minutes
   ffmpeg -i $1 -vn -acodec libmp3lame -ac 1 -ar 22050 -b:a 32k -f segment -segment_time $(echo "$segment_time * 60" | bc) -reset_timestamps 1 -segment_format mp3 "${filename_without_ext}_%01d.mp3"
 }
+
+alias trs='transmission-remote localhost:9091 -t all --sequential-download'

@@ -3,8 +3,9 @@ return {
 
   { -- syntax highlight
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
     build = ':TSUpdate',
-    event = 'BufRead',
     config = function() require("config.nvim-treesitter") end,
   },
   { -- selection expansion
@@ -168,7 +169,6 @@ return {
   },
   { -- highlight matching tags
     'andymass/vim-matchup',
-    commit = '5456eaccf757606884ec1ac1ef3f564019973873', -- to avoid breaking coc.nvim autocomplete in TSX
   },
 
   -- Files ---------------------------------------------------------------------
@@ -212,11 +212,23 @@ return {
   {
     'instant-markdown/vim-instant-markdown',
     ft = { "markdown" },
-    keys = { '<leader>i' },
+    keys = { '<leader>m' },
     build = 'pnpm -g install instant-markdown-d',
     init = function() vim.g.instant_markdown_autostart = 0 end,
     config = function()
+      -- instant-markdown-d is a global pnpm binary; make sure Neovim can find it
+      -- even when launched from a process with a minimal PATH (e.g. lazygit)
+      local pnpm_home = vim.env.PNPM_HOME or vim.fn.expand('~/Library/pnpm')
+      if not (':' .. vim.env.PATH .. ':'):find(':' .. pnpm_home .. ':', 1, true) then
+        vim.env.PATH = pnpm_home .. ':' .. vim.env.PATH
+      end
+
       vim.keymap.set('n', '<leader>m', function()
+        -- Buffer-local commands are missing if the plugin was lazy-loaded after
+        -- the buffer's FileType event (e.g. file opened from lazygit)
+        if vim.fn.exists(':InstantMarkdownPreview') ~= 2 then
+          vim.cmd('doautocmd FileType markdown')
+        end
         vim.cmd([[
           try
             InstantMarkdownStop

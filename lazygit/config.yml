@@ -15,5 +15,6 @@ keybinding:
   files:
     collapseAll: <disabled> # - is used for nextScreenMode
     expandAll: <disabled> # = is used for nextScreenMode
+promptToReturnFromSubprocess: false # skip "Press enter to return to lazygit"
 git:
   overrideGpg: true
