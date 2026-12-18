@@ -5,7 +5,7 @@ if [[ -f ~/.bash_login   ]]; then source ~/.bash_login ; fi
 if [[ -f ~/.profile      ]]; then source ~/.profile ; fi
 if [[ -f ~/.bash_logout  ]]; then source ~/.bash_logout ; fi
 
-source ${SSHHOME}/.sshrc.d/aliases.zsh
+source "$SSHHOME/.sshrc.d/aliases.zsh"
 
 export VIMINIT="let \$MYVIMRC='$SSHHOME/.sshrc.d/vimrc' | source \$MYVIMRC"
 
@@ -21,5 +21,7 @@ fi
 
 # Install Ghostty's terminal description for this user on the remote host.
 if [ "$TERM" = xterm-ghostty ] && [ -r "$SSHHOME/.sshrc.d/xterm-ghostty.terminfo" ] && command -v tic >/dev/null 2>&1; then
-  tic -x -o "$HOME/.terminfo" "$SSHHOME/.sshrc.d/xterm-ghostty.terminfo"
+  # A multiword description keeps older tic versions from treating it as an alias.
+  sed 's/|Ghostty,$/|Ghostty terminal emulator,/' "$SSHHOME/.sshrc.d/xterm-ghostty.terminfo" |
+    tic -x -o "$HOME/.terminfo" /dev/stdin
 fi

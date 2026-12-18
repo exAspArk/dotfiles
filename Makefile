@@ -1,3 +1,5 @@
+.PHONY: install_sshrc
+
 install_cli_apps:
 	brew tap "codebreakdown/homebrew-oss" && brew install codebreakdown/oss/alt # https://github.com/uptech/alt
 	brew install stats # internet speed and usage https://github.com/exelban/stats
@@ -5,7 +7,7 @@ install_cli_apps:
 	brew install libpq # for 'pg' gem
 	brew install go-parquet-tools # parquet file tools
 	brew install ollama
-	curl https://raw.githubusercontent.com/exAspArk/sshrc/master/sshrc -o ~/Downloads/sshrc && chmod +x ~/Downloads/sshrc && sudo mkdir -p /usr/local/bin && sudo mv ~/Downloads/sshrc /usr/local/bin/sshrc
+	$(MAKE) install_sshrc
 
 	ln -sf $(PWD)/nixpkgs/darwin-configuration.nix ~/.nixpkgs/darwin-configuration.nix
 	# https://channels.nixos.org/
@@ -57,6 +59,7 @@ install_gui_apps:
 	brew install --cask linphone
 	brew install --cask cap # loom alternative
 	brew install --cask t3-code
+	brew install --cask markedit # Gurmukhi Sangam MN font
 	# brew install --cask paragon-ntfs
 	mas install 'Elmedia Video Player'
 	mas install Flycut
@@ -131,6 +134,16 @@ configure_dotfiles:
 	infocmp -A /Applications/Ghostty.app/Contents/Resources/terminfo -x xterm-ghostty > ~/.sshrc.d/xterm-ghostty.terminfo
 	git clone https://github.com/zsh-users/zsh-autosuggestions.git ~/.zsh/zsh-autosuggestions
 	git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ~/.zsh/zsh-syntax-highlighting
+
+install_sshrc:
+	@set -e; work=$$(mktemp -d); trap 'rm -f "$$work/upstream" "$$work/sshrc"; rmdir "$$work"' EXIT; \
+	curl -fsSL https://raw.githubusercontent.com/exAspArk/sshrc/0cbbc1ef06496d7530985d3491321885677a012e/sshrc -o "$$work/upstream"; \
+	sed -e 's/tar cfz - -h /env COPYFILE_DISABLE=1 tar --no-xattrs -czf - -h /' \
+	    -e 's/tar czf - -h /env COPYFILE_DISABLE=1 tar --no-xattrs -czf - -h /' \
+	    "$$work/upstream" > "$$work/sshrc"; \
+	bash -n "$$work/sshrc"; \
+	sudo mkdir -p /usr/local/bin; \
+	sudo install -m 0755 "$$work/sshrc" /usr/local/bin/sshrc
 
 configure_backups:
 	(crontab -l ; echo "0 * * * * cp ~/.zsh_history $(BACKUP_PATH)/zsh_history") | sort - | uniq - | crontab -

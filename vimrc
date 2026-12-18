@@ -258,6 +258,34 @@ set shell=/bin/bash
 " status line
 set statusline=%f\ %=col:%2c\ line:%2l
 
+" Keep Ghostty's tab title and split directory in sync with :cd.
+if has('nvim') && ($TERM_PROGRAM ==# 'ghostty' || $TERM ==# 'xterm-ghostty')
+  let s:ghostty_start_dir = get(s:, 'ghostty_start_dir', getcwd(-1, -1))
+
+  function! s:report_ghostty_cwd(dir) abort
+    if exists('*nvim_ui_send')
+      " Ghostty requires a local hostname in OSC 7 file URIs.
+      let l:uri = substitute(luaeval('vim.uri_from_fname(_A)', a:dir), '^file://', 'file://localhost', '')
+      call nvim_ui_send("\e]7;" . l:uri . "\e\\")
+    endif
+  endfunction
+
+  function! s:update_ghostty_directory() abort
+    let l:dir = getcwd(-1, -1)
+    let l:name = fnamemodify(l:dir, ':t')
+    let &titlestring = substitute(strtrans(empty(l:name) ? l:dir : l:name), '%', '%%', 'g')
+    call s:report_ghostty_cwd(l:dir)
+  endfunction
+  augroup dotfiles_ghostty_directory
+    autocmd!
+    autocmd DirChanged global call s:update_ghostty_directory()
+    autocmd VimEnter * call s:report_ghostty_cwd(getcwd(-1, -1))
+    autocmd VimLeavePre * call s:report_ghostty_cwd(s:ghostty_start_dir)
+  augroup END
+  call s:update_ghostty_directory()
+  set title
+endif
+
 set backspace=2       " make backspace work like most other apps
 set noswapfile        " don't swap buffer to file
 set ruler             " show the cursor position all the time

@@ -394,7 +394,17 @@ alias copilot='copilot --allow-all-tools'
 
 # vcompress video.mp4 1280:720
 vcompress() {
-  ffmpeg -i $1 -vcodec libx264 -crf 24 -vf scale=$2 output.mp4
+  if [[ $# -eq 1 ]]; then
+    local file
+    if [[ -n ${ZSH_VERSION:-} ]]; then setopt localoptions nonomatch; fi
+    for file in *.mp4; do
+      [[ -f "$file" ]] || continue
+      [[ "$file" == *-compressed.mp4 ]] && continue
+      ffmpeg -n -i "$file" -vcodec libx264 -crf 24 -vf "scale=$1" "${file%.mp4}-compressed.mp4"
+    done
+  else
+    ffmpeg -n -i "$1" -vcodec libx264 -crf 24 -vf "scale=$2" "${1%.mp4}-compressed.mp4"
+  fi
 }
 # vspeedup video.mp4 1.10
 vspeedup () {
@@ -402,11 +412,13 @@ vspeedup () {
 }
 # vconcat
 vconcat() {
-  [ -e _concat-list.txt ] && rm _concat-list.txt
-  for f in *.mov; do
-    echo "file $f" >> _concat-list.txt
-  done
-  ffmpeg -f concat -i _concat-list.txt -c copy out.mov && rm _concat-list.txt
+  local f
+  if [[ -n ${ZSH_VERSION:-} ]]; then setopt localoptions nonomatch; fi
+  for f in *; do
+    [[ -f "$f" ]] || continue
+    case "$f" in *.mov|*.mp4) printf "file '%s'\n" "$f";; esac
+  done > _concat-list.txt
+  ffmpeg -f concat -safe 0 -i _concat-list.txt -c copy out.mp4 && rm _concat-list.txt
 }
 # vmp4 input.webm (convert to mp4)
 vmp4() {
